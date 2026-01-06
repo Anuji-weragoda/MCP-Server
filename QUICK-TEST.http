@@ -1,0 +1,65 @@
+### Quick MCP Test - After JSON Fix
+@baseUrl = http://localhost:5210
+
+### Test 1: Get MCP Tools
+POST {{baseUrl}}/mcp/tools
+Content-Type: application/json
+
+###
+
+### Test 2: Execute get_timezone_info (This should work now!)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "get_timezone_info",
+  "parameters": {
+    "timezoneId": "Pacific Standard Time"
+  }
+}
+
+###
+
+### Test 3: Execute convert_timezone
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "convert_timezone",
+  "parameters": {
+    "sourceTimezone": "Pacific Standard Time",
+    "targetTimezone": "Eastern Standard Time",
+    "dateTime": "2025-12-31T10:00:00"
+  }
+}
+
+###
+
+### Test 4: Execute list_timezones
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "list_timezones",
+  "parameters": {
+    "search": "Pacific"
+  }
+}
+
+###
+
+### Test 5: Execute find_meeting_windows
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "find_meeting_windows",
+  "parameters": {
+    "timezones": ["Pacific Standard Time", "Eastern Standard Time"],
+    "workStartHour": 9,
+    "workEndHour": 17,
+    "date": "2025-12-31"
+  }
+}
+
+###

@@ -1,0 +1,183 @@
+### Security and Validation Tests
+### These tests demonstrate API Key authentication and input validation
+
+@apiKey = dev-api-key-12345
+@invalidApiKey = invalid-key-123
+@baseUrl = http://localhost:5000
+
+### Test 1: Health Check (No Auth Required)
+GET {{baseUrl}}/health
+Content-Type: application/json
+
+###
+
+### Test 2: Attempt API call without API Key (Should fail with 401)
+POST {{baseUrl}}/api/timezones/info
+Content-Type: application/json
+
+{
+  "timezoneId": "Pacific Standard Time"
+}
+
+###
+
+### Test 3: Attempt API call with invalid API Key (Should fail with 401)
+POST {{baseUrl}}/api/timezones/info
+Content-Type: application/json
+X-API-Key: {{invalidApiKey}}
+
+{
+  "timezoneId": "Pacific Standard Time"
+}
+
+###
+
+### Test 4: Valid API call with correct API Key (Should succeed)
+POST {{baseUrl}}/api/timezones/info
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "timezoneId": "Pacific Standard Time"
+}
+
+###
+
+### Test 5: Validation Test - Missing required field (Should return 400)
+POST {{baseUrl}}/api/timezones/info
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "timezoneId": ""
+}
+
+###
+
+### Test 6: Validation Test - Invalid timezone conversion request
+POST {{baseUrl}}/api/timezones/convert
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "sourceTimezone": "",
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "2026-01-15T10:00:00"
+}
+
+###
+
+### Test 7: Valid timezone conversion with authentication
+POST {{baseUrl}}/api/timezones/convert
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "sourceTimezone": "Pacific Standard Time",
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "2026-01-15T10:00:00"
+}
+
+###
+
+### Test 8: Countdown validation - Missing required fields
+POST {{baseUrl}}/api/timezones/countdown
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "targetDateTime": "2026-12-31T23:59:59"
+}
+
+###
+
+### Test 9: Valid countdown request with authentication
+POST {{baseUrl}}/api/timezones/countdown
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "targetDateTime": "2026-12-31T23:59:59",
+  "sourceTimezone": "Pacific Standard Time"
+}
+
+###
+
+### Test 10: Business days validation - Invalid date range
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "startDate": "2026-12-31",
+  "endDate": "2026-01-01",
+  "countryCode": "US"
+}
+
+###
+
+### Test 11: Valid business days request
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "startDate": "2026-01-01",
+  "endDate": "2026-01-31",
+  "countryCode": "US"
+}
+
+###
+
+### Test 12: Meeting finder validation - Invalid work hours
+POST {{baseUrl}}/api/timezones/meeting-finder
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "timezones": ["Pacific Standard Time"],
+  "workStartHour": 25,
+  "workEndHour": 17,
+  "date": "2026-01-15"
+}
+
+###
+
+### Test 13: Valid meeting finder request
+POST {{baseUrl}}/api/timezones/meeting-finder
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "timezones": ["Pacific Standard Time", "Eastern Standard Time", "GMT Standard Time"],
+  "workStartHour": 9,
+  "workEndHour": 17,
+  "date": "2026-01-15"
+}
+
+###
+
+### Test 14: MCP Tools - Get all tools (with auth)
+POST {{baseUrl}}/mcp/tools
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+###
+
+### Test 15: MCP Execute - Missing tool name (validation test)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+X-API-Key: {{apiKey}}
+
+{
+  "tool": "",
+  "parameters": {}
+}
+
+###
+
+### Test 16: Get all timezones (with auth)
+GET {{baseUrl}}/api/timezones
+X-API-Key: {{apiKey}}
+
+###

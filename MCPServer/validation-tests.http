@@ -1,0 +1,255 @@
+### Validation and Error Handling Tests
+### Test the custom validation and exception handling
+
+@baseUrl = http://localhost:5000
+
+### =============================================
+### VALIDATION ERROR TESTS
+### =============================================
+
+### Test: Missing required field (sourceTimezone)
+POST {{baseUrl}}/api/timezone/convert
+Content-Type: application/json
+
+{
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "2025-12-31T10:00:00"
+}
+
+### Test: Empty timezone string
+POST {{baseUrl}}/api/timezone/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "",
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "2025-12-31T10:00:00"
+}
+
+### Test: Invalid timezone ID
+POST {{baseUrl}}/api/timezone/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "Invalid Timezone",
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "2025-12-31T10:00:00"
+}
+
+### Test: Invalid datetime format
+POST {{baseUrl}}/api/timezone/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "Pacific Standard Time",
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "not-a-date"
+}
+
+### Test: Work hours out of range (negative)
+POST {{baseUrl}}/api/timezone/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": ["Pacific Standard Time"],
+  "workStartHour": -1,
+  "workEndHour": 17,
+  "date": "2025-12-31"
+}
+
+### Test: Work hours out of range (>23)
+POST {{baseUrl}}/api/timezone/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": ["Pacific Standard Time"],
+  "workStartHour": 9,
+  "workEndHour": 25,
+  "date": "2025-12-31"
+}
+
+### Test: Work start hour >= end hour
+POST {{baseUrl}}/api/timezone/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": ["Pacific Standard Time"],
+  "workStartHour": 17,
+  "workEndHour": 9,
+  "date": "2025-12-31"
+}
+
+### Test: Empty timezones list
+POST {{baseUrl}}/api/timezone/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": [],
+  "workStartHour": 9,
+  "workEndHour": 17,
+  "date": "2025-12-31"
+}
+
+### Test: Invalid timezone in list
+POST {{baseUrl}}/api/timezone/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": ["Pacific Standard Time", "Invalid Timezone"],
+  "workStartHour": 9,
+  "workEndHour": 17,
+  "date": "2025-12-31"
+}
+
+### Test: Invalid date range (start > end)
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+
+{
+  "startDate": "2025-12-31",
+  "endDate": "2025-01-01",
+  "countryCode": "US"
+}
+
+### Test: Missing required date field
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+
+{
+  "endDate": "2025-12-31",
+  "countryCode": "US"
+}
+
+### Test: Invalid country code length
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+
+{
+  "startDate": "2025-01-01",
+  "endDate": "2025-12-31",
+  "countryCode": "USA"
+}
+
+### Test: Missing timezone ID
+GET {{baseUrl}}/api/timezone/info/
+
+### Test: Invalid timezone ID in path
+GET {{baseUrl}}/api/timezone/info/NonExistentTimezone
+
+### Test: Countdown with invalid timezone
+POST {{baseUrl}}/api/timezone/countdown
+Content-Type: application/json
+
+{
+  "targetDateTime": "2026-01-01T00:00:00",
+  "sourceTimezone": "Invalid Zone"
+}
+
+### =============================================
+### ERROR RESPONSE FORMAT TESTS
+### =============================================
+
+### Test: Verify error response structure
+POST {{baseUrl}}/api/timezone/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "Bad Timezone",
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "2025-12-31T10:00:00"
+}
+
+### Expected Response Format:
+### {
+###   "error": "Invalid timezone ID: 'Bad Timezone'",
+###   "statusCode": 400,
+###   "details": {
+###     "sourceTimezone": [
+###       "The timezone 'Bad Timezone' does not exist..."
+###     ]
+###   },
+###   "timestamp": "2025-12-31T...",
+###   "path": "/api/timezone/convert"
+### }
+
+### =============================================
+### MCP VALIDATION TESTS
+### =============================================
+
+### Test: MCP execute with invalid tool
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "nonexistent_tool",
+  "parameters": {}
+}
+
+### Test: MCP execute with missing parameters
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "get_timezone_info",
+  "parameters": {}
+}
+
+### Test: MCP execute with invalid timezone
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "get_timezone_info",
+  "parameters": {
+    "timezoneId": "Invalid Timezone"
+  }
+}
+
+### Test: MCP execute with invalid work hours
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "find_meeting_windows",
+  "parameters": {
+    "timezones": ["Pacific Standard Time"],
+    "workStartHour": 25,
+    "workEndHour": 30,
+    "date": "2025-12-31"
+  }
+}
+
+### =============================================
+### SUCCESSFUL REQUESTS (for comparison)
+### =============================================
+
+### Valid convert timezone request
+POST {{baseUrl}}/api/timezone/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "Pacific Standard Time",
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "2025-12-31T10:00:00"
+}
+
+### Valid meeting finder request
+POST {{baseUrl}}/api/timezone/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": ["Pacific Standard Time", "Eastern Standard Time"],
+  "workStartHour": 9,
+  "workEndHour": 17,
+  "date": "2025-12-31"
+}
+
+### Valid business days request
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+
+{
+  "startDate": "2025-01-01",
+  "endDate": "2025-12-31",
+  "countryCode": "US"
+}

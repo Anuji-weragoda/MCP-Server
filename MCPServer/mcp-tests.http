@@ -1,0 +1,225 @@
+### MCP (Model Context Protocol) Endpoints - API Tests
+### Use this file to test MCP tool discovery and execution
+
+@baseUrl = http://localhost:5000
+@baseUrlHttps = https://localhost:5001
+
+### =============================================
+### MCP PROTOCOL - TOOL DISCOVERY
+### =============================================
+
+### Get all available MCP tools
+POST {{baseUrl}}/mcp/tools
+Content-Type: application/json
+
+### =============================================
+### MCP PROTOCOL - TOOL EXECUTION
+### =============================================
+
+### Execute: list_timezones (no parameters)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "list_timezones",
+  "parameters": {}
+}
+
+### Execute: list_timezones (with search)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "list_timezones",
+  "parameters": {
+    "search": "Pacific"
+  }
+}
+
+### Execute: get_timezone_info
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "get_timezone_info",
+  "parameters": {
+    "timezoneId": "Pacific Standard Time"
+  }
+}
+
+### Execute: get_timezone_info (Eastern)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "get_timezone_info",
+  "parameters": {
+    "timezoneId": "Eastern Standard Time"
+  }
+}
+
+### Execute: convert_timezone
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "convert_timezone",
+  "parameters": {
+    "sourceTimezone": "Pacific Standard Time",
+    "targetTimezone": "Eastern Standard Time",
+    "dateTime": "2025-12-31T10:00:00"
+  }
+}
+
+### Execute: convert_timezone (UTC to India)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "convert_timezone",
+  "parameters": {
+    "sourceTimezone": "UTC",
+    "targetTimezone": "India Standard Time",
+    "dateTime": "2025-12-31T12:00:00"
+  }
+}
+
+### Execute: find_meeting_windows (US timezones)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "find_meeting_windows",
+  "parameters": {
+    "timezones": [
+      "Pacific Standard Time",
+      "Mountain Standard Time",
+      "Central Standard Time",
+      "Eastern Standard Time"
+    ],
+    "workStartHour": 9,
+    "workEndHour": 17,
+    "date": "2025-12-31"
+  }
+}
+
+### Execute: find_meeting_windows (Global)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "find_meeting_windows",
+  "parameters": {
+    "timezones": [
+      "Pacific Standard Time",
+      "GMT Standard Time",
+      "India Standard Time"
+    ],
+    "workStartHour": 9,
+    "workEndHour": 17,
+    "date": "2025-12-31"
+  }
+}
+
+### Execute: calculate_countdown (New Year)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "calculate_countdown",
+  "parameters": {
+    "targetDateTime": "2026-01-01T00:00:00",
+    "sourceTimezone": "Pacific Standard Time"
+  }
+}
+
+### Execute: calculate_countdown (Past date)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "calculate_countdown",
+  "parameters": {
+    "targetDateTime": "2025-01-01T00:00:00",
+    "sourceTimezone": "UTC"
+  }
+}
+
+### Execute: calculate_business_days (Full year)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "calculate_business_days",
+  "parameters": {
+    "startDate": "2025-01-01",
+    "endDate": "2025-12-31",
+    "countryCode": "US"
+  }
+}
+
+### Execute: calculate_business_days (Q1 2025)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "calculate_business_days",
+  "parameters": {
+    "startDate": "2025-01-01",
+    "endDate": "2025-03-31",
+    "countryCode": "US"
+  }
+}
+
+### Execute: calculate_business_days (December with holidays)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "calculate_business_days",
+  "parameters": {
+    "startDate": "2025-12-01",
+    "endDate": "2025-12-31"
+  }
+}
+
+### =============================================
+### ERROR HANDLING TESTS
+### =============================================
+
+### Test: Invalid tool name
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "invalid_tool",
+  "parameters": {}
+}
+
+### Test: Missing required parameter
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "get_timezone_info",
+  "parameters": {}
+}
+
+### Test: Invalid timezone ID
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "get_timezone_info",
+  "parameters": {
+    "timezoneId": "Invalid Timezone"
+  }
+}
+
+### Test: Missing tool name
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "parameters": {}
+}

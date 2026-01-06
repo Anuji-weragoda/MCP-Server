@@ -1,0 +1,179 @@
+### Time Zone Helper MCP Server - Live Testing
+### Server running on: http://localhost:5210
+
+@baseUrl = http://localhost:5210
+
+### ============================================
+### MCP PROTOCOL TESTS
+### ============================================
+
+### 1. Get MCP Tools List
+POST {{baseUrl}}/mcp/tools
+Content-Type: application/json
+
+### 2. Execute: Get Timezone Info (Pacific Standard Time)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "get_timezone_info",
+  "parameters": {
+    "timezoneId": "Pacific Standard Time"
+  }
+}
+
+### 3. Execute: Convert Timezone (PST to EST at 10 AM)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "convert_timezone",
+  "parameters": {
+    "sourceTimezone": "Pacific Standard Time",
+    "targetTimezone": "Eastern Standard Time",
+    "dateTime": "2025-12-31T10:00:00"
+  }
+}
+
+### 4. Execute: Find Meeting Windows (PST & EST, 9-5)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "find_meeting_windows",
+  "parameters": {
+    "timezones": ["Pacific Standard Time", "Eastern Standard Time"],
+    "workStartHour": 9,
+    "workEndHour": 17,
+    "date": "2025-12-31"
+  }
+}
+
+### 5. Execute: Calculate Countdown (30 days from now)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "calculate_countdown",
+  "parameters": {
+    "targetDateTime": "2026-01-30T10:00:00",
+    "sourceTimezone": "UTC"
+  }
+}
+
+### 6. Execute: Calculate Business Days (January 2025)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "calculate_business_days",
+  "parameters": {
+    "startDate": "2025-01-01",
+    "endDate": "2025-01-31",
+    "countryCode": "US"
+  }
+}
+
+### 7. Execute: List All Timezones
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "list_timezones",
+  "parameters": {
+    "search": "Pacific"
+  }
+}
+
+### ============================================
+### REST API TESTS
+### ============================================
+
+### 8. Get All Timezones
+GET {{baseUrl}}/api/timezones
+
+### 9. Get Timezone Info (POST)
+POST {{baseUrl}}/api/timezones/info
+Content-Type: application/json
+
+{
+  "timezoneId": "Pacific Standard Time"
+}
+
+### 10. Convert Timezone
+POST {{baseUrl}}/api/timezones/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "Pacific Standard Time",
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "2025-12-31T10:00:00"
+}
+
+### 11. Find Meeting Windows
+POST {{baseUrl}}/api/timezones/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": ["Pacific Standard Time", "Eastern Standard Time", "Central Standard Time"],
+  "workStartHour": 9,
+  "workEndHour": 17,
+  "date": "2025-12-31"
+}
+
+### 12. Calculate Countdown
+POST {{baseUrl}}/api/timezones/countdown
+Content-Type: application/json
+
+{
+  "targetDateTime": "2026-01-30T10:00:00",
+  "sourceTimezone": "Pacific Standard Time"
+}
+
+### 13. Calculate Business Days
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+
+{
+  "startDate": "2025-01-01",
+  "endDate": "2025-01-31",
+  "countryCode": "US"
+}
+
+### ============================================
+### ERROR HANDLING TESTS
+### ============================================
+
+### 14. Invalid Timezone (should return 400)
+POST {{baseUrl}}/api/timezones/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "Invalid Timezone",
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "2025-12-31T10:00:00"
+}
+
+### 15. Invalid MCP Tool (should return error)
+POST {{baseUrl}}/mcp/execute
+Content-Type: application/json
+
+{
+  "tool": "nonexistent_tool",
+  "parameters": {}
+}
+
+### 16. Missing Required Parameters (should return 400)
+POST {{baseUrl}}/api/timezones/convert
+Content-Type: application/json
+
+{
+  "targetTimezone": "Eastern Standard Time"
+}
+
+### ============================================
+### HEALTH CHECK
+### ============================================
+
+### 17. Health Check
+GET {{baseUrl}}/health

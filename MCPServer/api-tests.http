@@ -1,0 +1,234 @@
+### Time Zone Helper MCP Server - API Tests
+### Use this file with VS Code REST Client extension or similar tools
+
+@baseUrl = http://localhost:5000
+@baseUrlHttps = https://localhost:5001
+
+### Health Check
+GET {{baseUrl}}/health
+
+### =============================================
+### LIST TIMEZONES
+### =============================================
+
+### Get all timezones
+GET {{baseUrl}}/api/timezone/list
+
+### Search for Pacific timezones
+GET {{baseUrl}}/api/timezone/list?search=Pacific
+
+### Search for Eastern timezones
+GET {{baseUrl}}/api/timezone/list?search=Eastern
+
+### =============================================
+### GET TIMEZONE INFO
+### =============================================
+
+### Get info for Pacific Standard Time
+GET {{baseUrl}}/api/timezone/info/Pacific%20Standard%20Time
+
+### Get info for Eastern Standard Time
+GET {{baseUrl}}/api/timezone/info/Eastern%20Standard%20Time
+
+### Get info for GMT Standard Time
+GET {{baseUrl}}/api/timezone/info/GMT%20Standard%20Time
+
+### Test invalid timezone (should return 400)
+GET {{baseUrl}}/api/timezone/info/Invalid%20Timezone
+
+### =============================================
+### CONVERT TIMEZONE
+### =============================================
+
+### Convert Pacific to Eastern time
+POST {{baseUrl}}/api/timezone/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "Pacific Standard Time",
+  "targetTimezone": "Eastern Standard Time",
+  "dateTime": "2025-12-31T10:00:00"
+}
+
+### Convert UTC to multiple timezones - Pacific
+POST {{baseUrl}}/api/timezone/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "UTC",
+  "targetTimezone": "Pacific Standard Time",
+  "dateTime": "2025-12-31T18:00:00"
+}
+
+### Convert with DST consideration
+POST {{baseUrl}}/api/timezone/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "Eastern Standard Time",
+  "targetTimezone": "India Standard Time",
+  "dateTime": "2025-07-15T14:30:00"
+}
+
+### Test missing fields (should return 400)
+POST {{baseUrl}}/api/timezone/convert
+Content-Type: application/json
+
+{
+  "sourceTimezone": "Pacific Standard Time"
+}
+
+### =============================================
+### MEETING FINDER
+### =============================================
+
+### Find meeting windows across US timezones
+POST {{baseUrl}}/api/timezone/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": [
+    "Pacific Standard Time",
+    "Mountain Standard Time",
+    "Central Standard Time",
+    "Eastern Standard Time"
+  ],
+  "workStartHour": 9,
+  "workEndHour": 17,
+  "date": "2025-12-31"
+}
+
+### Find meeting windows US and Europe
+POST {{baseUrl}}/api/timezone/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": [
+    "Pacific Standard Time",
+    "Eastern Standard Time",
+    "GMT Standard Time",
+    "Central European Standard Time"
+  ],
+  "workStartHour": 9,
+  "workEndHour": 17,
+  "date": "2025-12-31"
+}
+
+### Global meeting finder (US, Europe, Asia)
+POST {{baseUrl}}/api/timezone/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": [
+    "Pacific Standard Time",
+    "GMT Standard Time",
+    "India Standard Time",
+    "Singapore Standard Time"
+  ],
+  "workStartHour": 9,
+  "workEndHour": 17,
+  "date": "2025-12-31"
+}
+
+### Test invalid work hours (should return 400)
+POST {{baseUrl}}/api/timezone/meeting-finder
+Content-Type: application/json
+
+{
+  "timezones": ["Pacific Standard Time"],
+  "workStartHour": 25,
+  "workEndHour": 17,
+  "date": "2025-12-31"
+}
+
+### =============================================
+### COUNTDOWN CALCULATOR
+### =============================================
+
+### Countdown to New Year 2026
+POST {{baseUrl}}/api/timezone/countdown
+Content-Type: application/json
+
+{
+  "targetDateTime": "2026-01-01T00:00:00",
+  "sourceTimezone": "Pacific Standard Time"
+}
+
+### Countdown to specific event
+POST {{baseUrl}}/api/timezone/countdown
+Content-Type: application/json
+
+{
+  "targetDateTime": "2025-07-04T00:00:00",
+  "sourceTimezone": "Eastern Standard Time"
+}
+
+### Countdown to past date (should show isPast=true)
+POST {{baseUrl}}/api/timezone/countdown
+Content-Type: application/json
+
+{
+  "targetDateTime": "2025-01-01T00:00:00",
+  "sourceTimezone": "UTC"
+}
+
+### Test missing timezone (should return 400)
+POST {{baseUrl}}/api/timezone/countdown
+Content-Type: application/json
+
+{
+  "targetDateTime": "2026-01-01T00:00:00"
+}
+
+### =============================================
+### BUSINESS DAYS CALCULATOR
+### =============================================
+
+### Calculate business days for full year 2025
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+
+{
+  "startDate": "2025-01-01",
+  "endDate": "2025-12-31",
+  "countryCode": "US"
+}
+
+### Calculate business days for Q1 2025
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+
+{
+  "startDate": "2025-01-01",
+  "endDate": "2025-03-31",
+  "countryCode": "US"
+}
+
+### Calculate business days between specific dates
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+
+{
+  "startDate": "2025-12-01",
+  "endDate": "2025-12-31",
+  "countryCode": "US"
+}
+
+### Test with default country code
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+
+{
+  "startDate": "2025-06-01",
+  "endDate": "2025-06-30"
+}
+
+### Test invalid date range (should return 400)
+POST {{baseUrl}}/api/timezone/business-days
+Content-Type: application/json
+
+{
+  "startDate": "2025-12-31",
+  "endDate": "2025-01-01",
+  "countryCode": "US"
+}
