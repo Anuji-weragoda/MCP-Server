@@ -423,3 +423,12 @@ C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\obj\Debug\net8.0\refint\MCPServer.
 C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\obj\Debug\net8.0\MCPServer.Tests.pdb
 C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\obj\Debug\net8.0\MCPServer.Tests.genruntimeconfig.cache
 C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\obj\Debug\net8.0\ref\MCPServer.Tests.dll
+C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\obj\Debug\net8.0\MCPServer.Tests.sourcelink.json
+C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\bin\Debug\net8.0\publish\web.config
+C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\bin\Debug\net8.0\MCPServer-Postman-Collection.json
+C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\bin\Debug\net8.0\publish\appsettings.Development.json
+C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\bin\Debug\net8.0\publish\appsettings.json
+C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\bin\Debug\net8.0\publish\MCPServer-Postman-Collection.json
+C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\bin\Debug\net8.0\publish\MCPServer.deps.json
+C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\bin\Debug\net8.0\publish\MCPServer.runtimeconfig.json
+C:\Users\AnujiWeragoda\Task02\MCPServer.Tests\bin\Debug\net8.0\publish\MCPServer.staticwebassets.endpoints.json

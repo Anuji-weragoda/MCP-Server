@@ -178,10 +178,14 @@ public class TimezoneServiceTests
     {
         // Arrange - US East and West coast with standard work hours
         var request = new MeetingFinderRequest(
-            new List<string> { "Pacific Standard Time", "Eastern Standard Time" },
+            new List<MeetingParticipant>
+            {
+                new MeetingParticipant("Pacific Standard Time", "US"),
+                new MeetingParticipant("Eastern Standard Time", "US")
+            },
+            new DateOnly(2025, 12, 31),
             9,  // 9 AM
-            17, // 5 PM
-            new DateOnly(2025, 12, 31)
+            17 // 5 PM
         );
 
         // Act
@@ -198,10 +202,14 @@ public class TimezoneServiceTests
     {
         // Arrange - Timezones with no overlap (e.g., Japan and US)
         var request = new MeetingFinderRequest(
-            new List<string> { "Pacific Standard Time", "Tokyo Standard Time" },
+            new List<MeetingParticipant>
+            {
+                new MeetingParticipant("Pacific Standard Time", "US"),
+                new MeetingParticipant("Tokyo Standard Time", "JP")
+            },
+            new DateOnly(2025, 12, 31),
             9,  // 9 AM
-            17, // 5 PM
-            new DateOnly(2025, 12, 31)
+            17 // 5 PM
         );
 
         // Act
@@ -217,15 +225,15 @@ public class TimezoneServiceTests
     {
         // Arrange - Three US timezones
         var request = new MeetingFinderRequest(
-            new List<string> 
-            { 
-                "Pacific Standard Time", 
-                "Mountain Standard Time",
-                "Eastern Standard Time" 
+            new List<MeetingParticipant>
+            {
+                new MeetingParticipant("Pacific Standard Time", "US"),
+                new MeetingParticipant("Mountain Standard Time", "US"),
+                new MeetingParticipant("Eastern Standard Time", "US")
             },
+            new DateOnly(2025, 12, 31),
             9,
-            17,
-            new DateOnly(2025, 12, 31)
+            17
         );
 
         // Act
@@ -249,18 +257,26 @@ public class TimezoneServiceTests
     {
         // Arrange - Early work hours
         var earlyRequest = new MeetingFinderRequest(
-            new List<string> { "Pacific Standard Time", "Eastern Standard Time" },
+            new List<MeetingParticipant>
+            {
+                new MeetingParticipant("Pacific Standard Time", "US"),
+                new MeetingParticipant("Eastern Standard Time", "US")
+            },
+            new DateOnly(2025, 12, 31),
             6,  // 6 AM
-            14, // 2 PM
-            new DateOnly(2025, 12, 31)
+            14 // 2 PM
         );
 
         // Late work hours
         var lateRequest = new MeetingFinderRequest(
-            new List<string> { "Pacific Standard Time", "Eastern Standard Time" },
+            new List<MeetingParticipant>
+            {
+                new MeetingParticipant("Pacific Standard Time", "US"),
+                new MeetingParticipant("Eastern Standard Time", "US")
+            },
+            new DateOnly(2025, 12, 31),
             12, // 12 PM
-            20, // 8 PM
-            new DateOnly(2025, 12, 31)
+            20 // 8 PM
         );
 
         // Act
@@ -281,10 +297,10 @@ public class TimezoneServiceTests
     {
         // Arrange
         var request = new MeetingFinderRequest(
-            new List<string>(),
+            new List<MeetingParticipant>(),
+            new DateOnly(2025, 12, 31),
             9,
-            17,
-            new DateOnly(2025, 12, 31)
+            17
         );
 
         // Act & Assert - Empty list may return empty results rather than throw
@@ -297,10 +313,13 @@ public class TimezoneServiceTests
     {
         // Arrange - Start hour >= End hour
         var request = new MeetingFinderRequest(
-            new List<string> { "Pacific Standard Time" },
+            new List<MeetingParticipant>
+            {
+                new MeetingParticipant("Pacific Standard Time", "US")
+            },
+            new DateOnly(2025, 12, 31),
             17, // 5 PM
-            9,  // 9 AM (invalid)
-            new DateOnly(2025, 12, 31)
+            9  // 9 AM (invalid)
         );
 
         // Act & Assert

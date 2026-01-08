@@ -20,6 +20,8 @@ public class ApiIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
     public ApiIntegrationTests(WebApplicationFactory<Program> factory)
     {
         _client = factory.CreateClient();
+        // Add default API key for authenticated requests
+        _client.DefaultRequestHeaders.Add("X-API-Key", "dev-api-key-12345");
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true

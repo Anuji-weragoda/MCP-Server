@@ -1,0 +1,202 @@
+{
+  "info": {
+    "name": "MCPServer API Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5210"
+    },
+    {
+      "key": "apiKey",
+      "value": "dev-api-key-12345"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Get Timezone Info",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"timezoneId\": \"Pacific Standard Time\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/timezones/info",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "timezones", "info"]
+        }
+      }
+    },
+    {
+      "name": "2. Convert Timezone",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateTime\": \"2026-01-02T10:00:00\",\n  \"sourceTimezone\": \"Pacific Standard Time\",\n  \"targetTimezone\": \"Eastern Standard Time\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/timezones/convert",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "timezones", "convert"]
+        }
+      }
+    },
+    {
+      "name": "3. Calculate Business Days",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"startDate\": \"2026-01-02\",\n  \"endDate\": \"2026-01-15\",\n  \"countryCode\": \"US\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/timezone/business-days",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "timezone", "business-days"]
+        }
+      }
+    },
+    {
+      "name": "4. Find Meeting Time",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"participants\": [\n    {\n      \"timezoneId\": \"Pacific Standard Time\",\n      \"countryCode\": \"US\"\n    },\n    {\n      \"timezoneId\": \"India Standard Time\",\n      \"countryCode\": \"IN\"\n    },\n    {\n      \"timezoneId\": \"GMT Standard Time\",\n      \"countryCode\": \"UK\"\n    }\n  ],\n  \"date\": \"2026-01-05\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/timezones/meeting-finder",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "timezones", "meeting-finder"]
+        }
+      }
+    },
+    {
+      "name": "5. Countdown Timer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"targetDateTime\": \"2026-12-31T23:59:59\",\n  \"sourceTimezone\": \"Pacific Standard Time\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/timezones/countdown",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "timezones", "countdown"]
+        }
+      }
+    },
+    {
+      "name": "6. Validation Error Test (Missing Field)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{apiKey}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/timezones/info",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "timezones", "info"]
+        }
+      }
+    },
+    {
+      "name": "7. Auth Error Test (No API Key)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"timezoneId\": \"Pacific Standard Time\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/timezones/info",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "timezones", "info"]
+        }
+      }
+    }
+  ]
+}
