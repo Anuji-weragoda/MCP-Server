@@ -7,6 +7,7 @@ namespace MCPServer.Services;
 public class TimezoneService : ITimezoneService
 {
     private static readonly HashSet<string> ValidTimezoneIds;
+    private readonly HolidayConfiguration _holidayConfiguration;
 
     static TimezoneService()
     {
@@ -14,6 +15,12 @@ public class TimezoneService : ITimezoneService
         ValidTimezoneIds = TimeZoneInfo.GetSystemTimeZones()
             .Select(tz => tz.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    // Constructor with dependency injection
+    public TimezoneService(HolidayConfiguration holidayConfiguration)
+    {
+        _holidayConfiguration = holidayConfiguration;
     }
 
     /// <inheritdoc/>
@@ -301,97 +308,20 @@ public class TimezoneService : ITimezoneService
         return suggestedTimes;
     }
 
-    private static List<Holiday> GetHolidays(DateOnly startDate, DateOnly endDate, string countryCode)
+    // Modified to use HolidayConfiguration
+    private List<Holiday> GetHolidays(DateOnly startDate, DateOnly endDate, string countryCode)
     {
-        if (countryCode.Equals("US", StringComparison.OrdinalIgnoreCase))
-        {
-            return GetUSFederalHolidays(startDate, endDate);
-        }
+        // Get all holidays from configuration
+        var allHolidays = _holidayConfiguration.GetHolidays();
 
-        // Default: return empty list for other countries
-        return new List<Holiday>();
+        // Filter by country code and date range
+        return allHolidays
+            .Where(h => h.CountryCode.Equals(countryCode, StringComparison.OrdinalIgnoreCase))
+            .Where(h => h.Date >= startDate && h.Date <= endDate)
+            .OrderBy(h => h.Date)
+            .ToList();
     }
 
-    private static List<Holiday> GetUSFederalHolidays(DateOnly startDate, DateOnly endDate)
-    {
-        var holidays = new List<Holiday>();
-        var startYear = startDate.Year;
-        var endYear = endDate.Year;
-
-        for (int year = startYear; year <= endYear; year++)
-        {
-            // New Year's Day - January 1
-            AddHolidayIfInRange(holidays, new DateOnly(year, 1, 1), "New Year's Day", "US", startDate, endDate);
-
-            // Martin Luther King Jr. Day - Third Monday in January
-            AddHolidayIfInRange(holidays, GetNthDayOfWeek(year, 1, DayOfWeek.Monday, 3), "Martin Luther King Jr. Day", "US", startDate, endDate);
-
-            // Presidents' Day - Third Monday in February
-            AddHolidayIfInRange(holidays, GetNthDayOfWeek(year, 2, DayOfWeek.Monday, 3), "Presidents' Day", "US", startDate, endDate);
-
-            // Memorial Day - Last Monday in May
-            AddHolidayIfInRange(holidays, GetLastDayOfWeek(year, 5, DayOfWeek.Monday), "Memorial Day", "US", startDate, endDate);
-
-            // Independence Day - July 4
-            AddHolidayIfInRange(holidays, new DateOnly(year, 7, 4), "Independence Day", "US", startDate, endDate);
-
-            // Labor Day - First Monday in September
-            AddHolidayIfInRange(holidays, GetNthDayOfWeek(year, 9, DayOfWeek.Monday, 1), "Labor Day", "US", startDate, endDate);
-
-            // Columbus Day - Second Monday in October
-            AddHolidayIfInRange(holidays, GetNthDayOfWeek(year, 10, DayOfWeek.Monday, 2), "Columbus Day", "US", startDate, endDate);
-
-            // Veterans Day - November 11
-            AddHolidayIfInRange(holidays, new DateOnly(year, 11, 11), "Veterans Day", "US", startDate, endDate);
-
-            // Thanksgiving - Fourth Thursday in November
-            AddHolidayIfInRange(holidays, GetNthDayOfWeek(year, 11, DayOfWeek.Thursday, 4), "Thanksgiving", "US", startDate, endDate);
-
-            // Christmas - December 25
-            AddHolidayIfInRange(holidays, new DateOnly(year, 12, 25), "Christmas", "US", startDate, endDate);
-        }
-
-        return holidays.OrderBy(h => h.Date).ToList();
-    }
-
-    private static void AddHolidayIfInRange(List<Holiday> holidays, DateOnly date, string name, string countryCode, DateOnly startDate, DateOnly endDate)
-    {
-        if (date >= startDate && date <= endDate)
-        {
-            holidays.Add(new Holiday(date, name, countryCode));
-        }
-    }
-
-    private static DateOnly GetNthDayOfWeek(int year, int month, DayOfWeek dayOfWeek, int occurrence)
-    {
-        var date = new DateOnly(year, month, 1);
-        var count = 0;
-
-        while (date.Month == month)
-        {
-            if (date.DayOfWeek == dayOfWeek)
-            {
-                count++;
-                if (count == occurrence)
-                    return date;
-            }
-            date = date.AddDays(1);
-        }
-
-        throw new ArgumentException($"Could not find {occurrence}th {dayOfWeek} in {month}/{year}");
-    }
-
-    private static DateOnly GetLastDayOfWeek(int year, int month, DayOfWeek dayOfWeek)
-    {
-        var date = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
-
-        while (date.DayOfWeek != dayOfWeek)
-        {
-            date = date.AddDays(-1);
-        }
-
-        return date;
-    }
 
     #endregion
 }

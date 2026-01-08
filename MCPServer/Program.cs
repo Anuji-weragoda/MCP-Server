@@ -18,7 +18,7 @@ builder.Services.AddSwaggerGen(options =>
         Description = "A Model Context Protocol (MCP) server for time zone operations and conversions"
     });
 });
-
+builder.Services.AddSingleton<HolidayConfiguration>();
 // Register timezone service
 builder.Services.AddSingleton<ITimezoneService, TimezoneService>();
 
@@ -254,6 +254,27 @@ app.MapPost("/api/timezone/business-days", async (BusinessDaysRequest request, I
 .RequireAuthorization()
 .WithName("CalculateBusinessDays")
 .WithDescription("Calculate business days between two dates, excluding weekends and holidays")
+.WithOpenApi();
+
+// Diagnostic endpoint to check loaded holidays
+app.MapGet("/api/diagnostics/holidays", (HolidayConfiguration holidayConfig) =>
+{
+    var holidays = holidayConfig.GetHolidays();
+    var countryCounts = holidays
+        .GroupBy(h => h.CountryCode)
+        .Select(g => new { Country = g.Key, Count = g.Count() })
+        .ToList();
+
+    return Results.Ok(new
+    {
+        totalHolidays = holidays.Count,
+        countries = countryCounts,
+        holidays = holidays.OrderBy(h => h.Date).ToList()
+    });
+})
+.RequireAuthorization()
+.WithName("GetLoadedHolidays")
+.WithDescription("Diagnostic endpoint - view all currently loaded holidays by country")
 .WithOpenApi();
 
 app.Run();
