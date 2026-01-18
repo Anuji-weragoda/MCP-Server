@@ -14,8 +14,7 @@ public class HolidayConfiguration
         _configuration = configuration;
         _logger = logger;
         
-        // Log startup message to verify the configuration is being loaded
-        var holidaysJson = _configuration["HOLIDAYS"];
+        var holidaysJson = GetHolidaysJson();
         if (string.IsNullOrEmpty(holidaysJson))
         {
             _logger.LogWarning("HOLIDAYS environment variable is NOT SET. Application will use default US federal holidays.");
@@ -23,26 +22,45 @@ public class HolidayConfiguration
         else
         {
             _logger.LogInformation("HOLIDAYS environment variable is SET. Length: {Length} characters", holidaysJson.Length);
+            _logger.LogInformation("First 100 chars: {Preview}", holidaysJson.Substring(0, Math.Min(100, holidaysJson.Length)));
         }
     }
 
-    /// <summary>
-    /// Clears the cached holidays and forces a reload from configuration on next call.
-    /// Useful for testing and dynamic configuration updates.
-    /// </summary>
     public void ClearCache()
     {
         _cachedHolidays = null;
         _logger.LogInformation("Holiday cache cleared");
     }
 
+    /// <summary>
+    /// Gets all holidays for a specific country code.
+    /// </summary>
+    public List<Holiday> GetHolidaysByCountry(string countryCode)
+    {
+        var allHolidays = GetHolidays();
+        return allHolidays
+            .Where(h => h.CountryCode.Equals(countryCode, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(h => h.Date)
+            .ToList();
+    }
+
+    private string? GetHolidaysJson()
+    {
+        return _configuration["HOLIDAYS"] 
+            ?? _configuration["Holidays"] 
+            ?? Environment.GetEnvironmentVariable("HOLIDAYS")
+            ?? Environment.GetEnvironmentVariable("Holidays");
+    }
+
     public List<Holiday> GetHolidays()
     {
-        // Return cached holidays if already loaded
         if (_cachedHolidays != null)
+        {
+            _logger.LogDebug("Returning cached holidays. Count: {Count}", _cachedHolidays.Count);
             return _cachedHolidays;
+        }
 
-        var holidaysJson = _configuration["HOLIDAYS"];
+        var holidaysJson = GetHolidaysJson();
         
         if (string.IsNullOrEmpty(holidaysJson))
         {
@@ -53,39 +71,62 @@ public class HolidayConfiguration
 
         try
         {
-            _logger.LogDebug("Raw HOLIDAYS environment variable: {HolidaysJson}", holidaysJson);
+            _logger.LogDebug("Attempting to parse HOLIDAYS JSON. Length: {Length}", holidaysJson.Length);
+            
+            // Strip 'export HOLIDAYS=' prefix if present (handles EB environment variable format issues)
+            var jsonToParse = holidaysJson;
+            if (jsonToParse.StartsWith("export HOLIDAYS='", StringComparison.OrdinalIgnoreCase))
+            {
+                jsonToParse = jsonToParse.Substring("export HOLIDAYS='".Length);
+                if (jsonToParse.EndsWith("'"))
+                {
+                    jsonToParse = jsonToParse.Substring(0, jsonToParse.Length - 1);
+                }
+                _logger.LogInformation("Stripped 'export HOLIDAYS=' prefix from environment variable");
+            }
             
             var options = new JsonSerializerOptions
             {
-                PropertyNameCaseInsensitive = true
+                PropertyNameCaseInsensitive = true,
+                Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
             };
 
-            var holidays = JsonSerializer.Deserialize<List<HolidayDto>>(holidaysJson, options);
-            if (holidays == null || holidays.Count == 0)
+            // Try to parse as old format first (array of holiday objects)
+            var oldFormatHolidays = TryParseOldFormat(jsonToParse, options);
+            if (oldFormatHolidays != null)
             {
-                _logger.LogWarning("HOLIDAYS environment variable is empty, using defaults");
-                _cachedHolidays = GetDefaultUSFederalHolidays();
-                return _cachedHolidays;
+                _cachedHolidays = oldFormatHolidays;
+            }
+            else
+            {
+                // Try to parse as new format (object with country codes as keys)
+                var newFormatHolidays = TryParseNewFormat(jsonToParse, options);
+                if (newFormatHolidays != null)
+                {
+                    _cachedHolidays = newFormatHolidays;
+                }
+                else
+                {
+                    _logger.LogWarning("HOLIDAYS environment variable format not recognized, using defaults");
+                    _cachedHolidays = GetDefaultUSFederalHolidays();
+                    return _cachedHolidays;
+                }
             }
 
-            // Convert DTOs to Holiday records
-            _cachedHolidays = holidays
-                .Select(dto => new Holiday(
-                    DateOnly.Parse(dto.Date),
-                    dto.Name,
-                    dto.CountryCode
-                ))
-                .OrderBy(h => h.Date)
-                .ToList();
-
-            _logger.LogInformation("Successfully loaded {Count} holidays from environment variable", _cachedHolidays.Count);
-            _logger.LogDebug("Loaded holidays for countries: {Countries}", 
+            _logger.LogInformation("Successfully loaded {Total} holidays", _cachedHolidays.Count);
+            _logger.LogInformation("Loaded holidays for countries: {Countries}", 
                 string.Join(", ", _cachedHolidays.Select(h => h.CountryCode).Distinct()));
+            
+            var sampleHolidays = _cachedHolidays.Take(3).Select(h => 
+                $"{h.Date:yyyy-MM-dd} {h.Name} ({h.CountryCode})");
+            _logger.LogInformation("Sample holidays: {Samples}", string.Join("; ", sampleHolidays));
+            
             return _cachedHolidays;
         }
         catch (JsonException ex)
         {
-            _logger.LogError(ex, "Failed to parse HOLIDAYS environment variable as JSON. Raw value: {RawValue}", holidaysJson);
+            _logger.LogError(ex, "Failed to parse HOLIDAYS environment variable as JSON. First 500 chars: {Preview}", 
+                holidaysJson.Substring(0, Math.Min(500, holidaysJson.Length)));
             _cachedHolidays = GetDefaultUSFederalHolidays();
             return _cachedHolidays;
         }
@@ -97,12 +138,12 @@ public class HolidayConfiguration
         }
     }
 
+    
     private static List<Holiday> GetDefaultUSFederalHolidays()
     {
         var currentYear = DateTime.Now.Year;
         var holidays = new List<Holiday>();
 
-        // Generate holidays for current year and next year
         for (int year = currentYear; year <= currentYear + 1; year++)
         {
             holidays.AddRange(new[]
@@ -143,6 +184,133 @@ public class HolidayConfiguration
         throw new ArgumentException($"Could not find {occurrence}th {dayOfWeek} in {month}/{year}");
     }
 
+    /// <summary>
+    /// Attempts to parse old format (array of holiday objects with date, name, countryCode, type)
+    /// </summary>
+    private List<Holiday>? TryParseOldFormat(string jsonToParse, JsonSerializerOptions options)
+    {
+        try
+        {
+            var holidays = JsonSerializer.Deserialize<List<HolidayDto>>(jsonToParse, options);
+            if (holidays != null && holidays.Count > 0 && holidays[0].Date != null)
+            {
+                _logger.LogInformation("Detected old holiday format (array with dates)");
+                return holidays
+                    .Where(dto => !string.IsNullOrEmpty(dto.Date) && !string.IsNullOrEmpty(dto.Name))
+                    .Select(dto => new Holiday(
+                        DateOnly.Parse(dto.Date!),
+                        dto.Name!,
+                        dto.CountryCode ?? "US"
+                    ))
+                    .OrderBy(h => h.Date)
+                    .ToList();
+            }
+        }
+        catch
+        {
+            // Old format parsing failed, will try new format
+        }
+        
+        return null;
+    }
+
+    /// <summary>
+    /// Attempts to parse new format (object with country codes as keys and arrays of date ranges)
+    /// Example: { "UK": [{ "start": "2022-12-25T05:00+13:00", "end": "2022-12-28T18:00+13:00" }], ... }
+    /// </summary>
+    private List<Holiday>? TryParseNewFormat(string jsonToParse, JsonSerializerOptions options)
+    {
+        try
+        {
+            using (var doc = JsonDocument.Parse(jsonToParse))
+            {
+                if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                {
+                    return null;
+                }
+
+                _logger.LogInformation("Detected new holiday format (object with country codes)");
+                var holidays = new List<Holiday>();
+
+                foreach (var property in doc.RootElement.EnumerateObject())
+                {
+                    var countryCode = property.Name.ToUpper();
+                    
+                    if (property.Value.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var element in property.Value.EnumerateArray())
+                        {
+                            if (element.TryGetProperty("start", out var startElement) &&
+                                element.TryGetProperty("end", out var endElement))
+                            {
+                                try
+                                {
+                                    var startStr = startElement.GetString();
+                                    var endStr = endElement.GetString();
+                                    
+                                    if (string.IsNullOrEmpty(startStr) || string.IsNullOrEmpty(endStr))
+                                        continue;
+
+                                    // Parse datetime with timezone
+                                    var startTime = ParseDateTimeWithTimezone(startStr);
+                                    var endTime = ParseDateTimeWithTimezone(endStr);
+
+                                    // Generate holidays for each day in the range
+                                    var currentDate = startTime.Date;
+                                    while (currentDate <= endTime.Date)
+                                    {
+                                        var name = $"Holiday";
+                                        holidays.Add(new Holiday(
+                                            DateOnly.FromDateTime(currentDate),
+                                            name,
+                                            countryCode
+                                        ));
+                                        currentDate = currentDate.AddDays(1);
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+                                    _logger.LogWarning(ex, "Failed to parse holiday range for country {Country}", countryCode);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (holidays.Count > 0)
+                {
+                    return holidays.OrderBy(h => h.Date).ThenBy(h => h.CountryCode).ToList();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to parse new holiday format");
+        }
+        
+        return null;
+    }
+
+    /// <summary>
+    /// Parses a datetime string with timezone information
+    /// Supports formats like: 2022-12-25T05:00+13:00, 2022-12-25T05:00Z, 2022-12-25T05:00
+    /// </summary>
+    private DateTime ParseDateTimeWithTimezone(string dateTimeStr)
+    {
+        // Try to parse with timezone offset
+        if (DateTime.TryParseExact(dateTimeStr, 
+            new[] { "yyyy-MM-ddTHH:mm+HH:mm", "yyyy-MM-ddTHH:mm-HH:mm", "O" },
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.RoundtripKind,
+            out var result))
+        {
+            return result;
+        }
+
+        // Fallback to general parsing
+        return DateTime.Parse(dateTimeStr, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     private static DateOnly GetLastDayOfWeek(int year, int month, DayOfWeek dayOfWeek)
     {
         var date = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
@@ -155,11 +323,37 @@ public class HolidayConfiguration
         return date;
     }
 
-    // DTO for deserializing from environment variable
+    /// <summary>
+    /// Represents a holiday period with start and end times
+    /// </summary>
+    private class HolidayRange
+    {
+        public DateTime? Start { get; set; }
+        public DateTime? End { get; set; }
+    }
+
+    /// <summary>
+    /// Supports both old format (flat array) and new format (grouped by country with date ranges)
+    /// </summary>
     private class HolidayDto
     {
-        public string Date { get; set; } = string.Empty;
-        public string Name { get; set; } = string.Empty;
-        public string CountryCode { get; set; } = "US";
+        // Old format fields
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? Date { get; set; }
+        
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? Name { get; set; }
+        
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? CountryCode { get; set; }
+    }
+
+    /// <summary>
+    /// Represents the new holiday format with country code as key and array of date ranges as value
+    /// </summary>
+    private class CountryHolidayRange
+    {
+        public DateTime Start { get; set; }
+        public DateTime End { get; set; }
     }
 }

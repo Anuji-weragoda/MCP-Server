@@ -185,7 +185,16 @@ public class TimezoneService : ITimezoneService
         // Validate date range
         TimezoneValidator.ValidateDateRange(request.StartDate, request.EndDate);
 
-        var holidays = GetHolidays(request.StartDate, request.EndDate, request.CountryCode);
+        // Get all holidays for the country
+        var allHolidays = _holidayConfiguration.GetHolidaysByCountry(request.CountryCode);
+        
+        // Filter by date range
+        var holidays = allHolidays
+            .Where(h => h.Date >= request.StartDate && h.Date <= request.EndDate)
+            .OrderBy(h => h.Date)
+            .ToList();
+
+        // All holidays should be excluded from business days
         var holidayDates = holidays.Select(h => h.Date).ToHashSet();
 
         var businessDays = 0;
@@ -307,21 +316,6 @@ public class TimezoneService : ITimezoneService
 
         return suggestedTimes;
     }
-
-    // Modified to use HolidayConfiguration
-    private List<Holiday> GetHolidays(DateOnly startDate, DateOnly endDate, string countryCode)
-    {
-        // Get all holidays from configuration
-        var allHolidays = _holidayConfiguration.GetHolidays();
-
-        // Filter by country code and date range
-        return allHolidays
-            .Where(h => h.CountryCode.Equals(countryCode, StringComparison.OrdinalIgnoreCase))
-            .Where(h => h.Date >= startDate && h.Date <= endDate)
-            .OrderBy(h => h.Date)
-            .ToList();
-    }
-
 
     #endregion
 }

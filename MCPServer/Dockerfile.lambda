@@ -1,0 +1,20 @@
+# Dockerfile for AWS Lambda .NET 8 Runtime
+# This Dockerfile is used by SAM to build the Lambda function
+
+FROM public.ecr.aws/lambda/dotnet:8 AS build
+
+# Copy everything and restore dependencies
+COPY . ${LAMBDA_TASK_ROOT}/
+WORKDIR ${LAMBDA_TASK_ROOT}
+
+RUN dotnet restore "MCPServer.csproj"
+RUN dotnet build "MCPServer.csproj" -c Release -o out
+
+# Copy the built application to the runtime image
+FROM public.ecr.aws/lambda/dotnet:8
+
+# Copy function code
+COPY --from=build ${LAMBDA_TASK_ROOT}/out ${LAMBDA_TASK_ROOT}
+
+# Set the Lambda handler
+CMD [ "MCPServer::MCPServer.Lambda::FunctionHandler" ]
