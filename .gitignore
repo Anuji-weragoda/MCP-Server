@@ -2,3 +2,5 @@ aws-mcp-bridge-v2.js
 # AWS SAM build artifacts
 MCPServer/deployment/.aws-sam/build/
 
+MCPServer/appsettings*.json
+MCPServer/deployment/.aws-sam/
