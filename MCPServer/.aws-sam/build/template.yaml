@@ -1,0 +1,39 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: MCP Server Lambda Deployment
+Globals:
+  Function:
+    Runtime: dotnet8
+    MemorySize: 512
+    Timeout: 30
+Parameters:
+  ApiKeyEnv:
+    Type: String
+    Default: dev-api-key-12345
+    Description: API Key for MCP Server
+  HolidaysJson:
+    Type: String
+    Default: '{"UK":[{"start":"2026-12-25T05:00+13:00","end":"2026-12-28T18:00+13:00"}],"US":[{"start":"2026-12-25T12:30+13:00","end":"2026-12-29T00:00+13:00"}],"AU":[{"start":"2026-12-25T00:00+13:00","end":"2026-12-28T07:00+13:00"}],"NZ":[{"start":"2026-12-25T00:00+13:00","end":"2026-12-28T07:00+13:00"}]}'
+    Description: Holiday periods by country code as JSON
+Resources:
+  MCPServerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: MCPServer::MCPServer.Lambda::FunctionHandler
+      CodeUri: MCPServerFunction
+      Runtime: dotnet8
+      Events:
+        HttpApi:
+          Type: HttpApi
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+      Environment:
+        Variables:
+          ASPNETCORE_ENVIRONMENT: Production
+          ApiKeys__Keys__0:
+            Ref: ApiKeyEnv
+          HOLIDAYS:
+            Ref: HolidaysJson
+    Metadata:
+      SamResourceId: MCPServerFunction

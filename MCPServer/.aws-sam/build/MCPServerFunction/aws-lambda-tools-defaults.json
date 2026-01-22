@@ -1,0 +1,19 @@
+{
+  "profile": "default",
+  "region": "ap-south-1",
+  "configuration": "Release",
+  "s3-prefix": "mcpserver-lambda/",
+  "template": "template.yaml",
+  "s3-bucket": "",
+  "image-repository": "",
+  "parameter-overrides": "ApiKeyEnv=\"dev-api-key-12345\"",
+  "managed-stack-set": false,
+  "save-parameters": true,
+  "stack-name": "TimeZone-MCP-Server",
+  "cap-iam": true,
+  "output-key": null,
+  "no-execute": false,
+  "environment-variables": {
+    "ASPNETCORE_ENVIRONMENT": "Production"
+  }
+}

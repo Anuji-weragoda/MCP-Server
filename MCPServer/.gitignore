@@ -1,0 +1,30 @@
+## Build and Run
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+
+## Docker
+Dockerfile
+docker-compose.yml
+
+## IDE
+.vscode/
+.idea/
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Logs
+*.log
+
+## Environment
+.env
+*.env.local
+
+## NuGet
+*.nupkg
+*.snupkg

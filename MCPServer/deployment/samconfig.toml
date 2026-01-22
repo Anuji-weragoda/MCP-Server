@@ -1,0 +1,13 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "TimeZone-MCP-Server"
+resolve_s3 = true
+s3_prefix = "TimeZone-MCP-Server"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "ApiKeyEnv=\"dev-api-key-12345\""
+image_repositories = []
+
+[default.global.parameters]
+region = "ap-south-1"
